@@ -1,0 +1,41 @@
+// Requires an NVIDIA GPU + nvidia-container-toolkit on the host (--gpus=all).
+{
+    "name": "pnp_simulation",
+    "remoteUser": "dev",
+    "initializeCommand": "mkdir -p .devcontainer && rm -f .devcontainer/xauthority && if [ -n \"$DISPLAY\" ] && command -v xauth >/dev/null; then xauth extract .devcontainer/xauthority \"$DISPLAY\"; else touch .devcontainer/xauthority; fi",
+    "build": {
+        "dockerfile": "Dockerfile"
+    },
+
+    "hostRequirements": {
+        "gpu": true
+    },
+    "workspaceFolder": "/home/workspace",
+    "workspaceMount": "source=${localWorkspaceFolder},target=/home/workspace,type=bind",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "llvm-vs-code-extensions.vscode-clangd",
+                "ms-vscode.cmake-tools"
+            ]
+        }
+    },
+    "containerEnv": {
+        "DISPLAY": "${localEnv:DISPLAY}",
+        "XAUTHORITY": "/home/workspace/.devcontainer/xauthority",
+        "NVIDIA_VISIBLE_DEVICES": "all",
+        "NVIDIA_DRIVER_CAPABILITIES": "all",
+        "__NV_PRIME_RENDER_OFFLOAD": "1",
+        "__GLX_VENDOR_LIBRARY_NAME": "nvidia",
+        "XDG_RUNTIME_DIR": "/tmp/runtime-root"
+    },
+    "runArgs": [
+        "--name",
+        "pnp_simulation",
+        "--ipc=host",
+        "--gpus=all"
+    ],
+    "mounts": [
+        "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind,consistency=cached"
+    ]
+}

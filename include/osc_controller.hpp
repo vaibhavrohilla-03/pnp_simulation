@@ -1,7 +1,7 @@
 #pragma once 
 #include "mujoco/mujoco.h"
 #include <vector>
-#include <eigen3/Eigen/Eigen>
+#include <Eigen/Eigen>
 #include <span>
 
 namespace pnp::control {

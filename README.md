@@ -18,3 +18,4 @@
 - [ ] implement a finite state machine (Trajectory manager for the distributing actions)
 - [ ] have to implement smooth interpolation too for rotations - slerp 
 - [ ] path planner implementation
+- [x] update devcontainer from ros image to ubuntu, make it on remote

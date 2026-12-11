@@ -66,3 +66,5 @@ imgui.ini
 workspace.code-workspace
 
 scratchpad.cpp
+.cache
+.devcontainer/xauthority
