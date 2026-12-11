@@ -19,3 +19,4 @@
 - [ ] have to implement smooth interpolation too for rotations - slerp 
 - [ ] path planner implementation
 - [x] update devcontainer from ros image to ubuntu, make it on remote
+- [x] include slider values to reset function to original values too

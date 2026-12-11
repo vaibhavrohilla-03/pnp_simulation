@@ -48,7 +48,16 @@ void simulate_loop(mujoco_raii::ModelPtr& model, mujoco_raii::DataPtr& data, Vie
     state.use_osc_controller = true;
     state.use_trajectory = false;
 
-    state.reset_appstate = [&model, &data]() {
+    state.reset_appstate = [&model, &data, &state, &pos]() {
+        
+        state.target_x = pos[0];
+        state.target_y = pos[1];
+        state.target_z = pos[2] - 0.2f;
+        state.r_target_x = 3.14159f;
+        state.r_target_y = 0.0f;
+        state.r_target_z = -1.57079f;
+        state.use_osc_controller = true;
+        state.use_trajectory = false;
         mj_resetDataKeyframe(model.get(), data.get(), 0);
         mj_forward(model.get(), data.get());
     };
