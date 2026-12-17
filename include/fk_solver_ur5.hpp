@@ -1,6 +1,8 @@
 #pragma once
 
 #include <Eigen/Eigen>
+#include <string>
+#include <vector>
 #include "mujoco/mujoco.h"
 #include "Utils.hpp"
 
@@ -28,7 +30,7 @@ class FK_Solver {
 
     private:
         const mjModel* _model;
-        const mjData_* _data;
+        const mjData* _data;
 
         int _parent_id, _id;
         Eigen::Matrix4d Ti;

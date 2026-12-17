@@ -1,6 +1,8 @@
 #pragma once
 #include "app/state.hpp"
 #include "mujoco/mujoco.h"
+#include <array>
+#include <functional>
 #include <string>
 #include <vector>
 
