@@ -36,6 +36,7 @@ target_sources(playground PRIVATE
     src/Trajectory.cpp
     src/viewer.cpp
     src/helpers.cpp
+    src/ik_actuator.cpp
 )
 
 

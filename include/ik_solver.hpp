@@ -1,6 +1,8 @@
 #pragma once
 #include <Eigen/Eigen>
 #include <span>
+#include <string>
+#include <vector>
 
 #include "mujoco/mujoco.h"
 #include "mujoco_raii.hpp"
@@ -15,10 +17,12 @@ class Ik_solver {
                 initialize(ee_site);
         }   
 
-        bool operator()(std::span<double, 3> target_ee_pos, std::span<double, 3> target_ee_rotation, 
+        bool operator()(std::span<const double, 3> target_ee_pos, std::span<const double, 3> target_ee_rotation, 
             std::span<double> initial_guess, std::span<double> solution, const size_t num_joints, double step_size);
             
         inline int get_num_joints() const {return _qpos_indices.size();}
+
+        inline void set_max_iterations(int n) { _iterations = n; }
 
 
     private:

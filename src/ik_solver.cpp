@@ -1,10 +1,11 @@
 #include "ik_solver.hpp"
 #include "Utils.hpp"
 #include <cmath>
+#include <stdexcept>
 
 namespace pnp::ik {
 
-bool Ik_solver::operator()(std::span<double, 3> target_ee_pos, std::span<double, 3> target_ee_rotation, 
+bool Ik_solver::operator()(std::span<const double, 3> target_ee_pos, std::span<const double, 3> target_ee_rotation, 
             std::span<double> initial_guess, std::span<double> solution, const size_t num_joints, double step_size) {
         
         Eigen::Vector3d pos(target_ee_pos[0], target_ee_pos[1], target_ee_pos[2]);
@@ -97,9 +98,11 @@ bool Ik_solver::solve(Eigen::Vector3d& target_ee_pos,
 void Ik_solver::initialize(const std::string& site) {
 
     _ee_site_id = mj_name2id(_model, mjOBJ_SITE, site.c_str());
-    _data_ik.reset(mj_makeData(_model));
+    if (_ee_site_id == -1) {
+        throw std::invalid_argument("Ik_solver: unknown site '" + site + "'");
+    }
 
-    if(_ee_site_id == -1) {return;}
+    _data_ik.reset(mj_makeData(_model));
 
     auto chain = Utils::get_kinematic_chain(_model, _model->site_bodyid[_ee_site_id]);
     _kinematic_tree = chain.bodies;

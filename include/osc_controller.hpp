@@ -1,6 +1,7 @@
 #pragma once 
 #include "mujoco/mujoco.h"
 #include <vector>
+#include <string>
 #include <Eigen/Eigen>
 #include <span>
 
