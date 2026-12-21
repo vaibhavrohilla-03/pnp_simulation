@@ -36,6 +36,7 @@ public:
   virtual ~Actuator() = default;
   virtual bool update(std::span<const double, 3> target_pos,
                       std::span<const double, 3> target_rot) = 0;
+  virtual void step() = 0;
 
 protected:
   std::string _ee_site;

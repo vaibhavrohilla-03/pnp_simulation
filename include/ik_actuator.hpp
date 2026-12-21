@@ -18,7 +18,7 @@ public:
   bool update(std::span<const double, 3> target_pos,
               std::span<const double, 3> target_rot) override;
 
-  void set_max_iterations(int n);
+  void step() override;
 
 private:
   std::unique_ptr<ik::Ik_solver> _solver;
@@ -26,5 +26,6 @@ private:
   std::vector<double> _solution;
   std::vector<double> _initial_pos;
   void set_arm_control();
+  void set_max_iterations(int n);
 };
 } // namespace pnp::actuator

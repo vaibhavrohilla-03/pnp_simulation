@@ -60,7 +60,7 @@ add_executable(merge scripts/merge_models.cpp)
 target_include_directories(merge PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
-target_link_libraries(merge PRIVATE 
+target_link_libraries(merge PRIVATE
     mujoco::mujoco)
 target_compile_definitions(merge PRIVATE
     MODEL_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/models\"
@@ -71,7 +71,7 @@ set_target_properties(merge PROPERTIES
 )
 
 add_custom_command(
-    TARGET merge 
+    TARGET merge
     POST_BUILD
     COMMAND $<TARGET_FILE:merge>
     COMMENT "Running merge script to generate ur5e_with_gripper.xml"

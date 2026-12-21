@@ -38,7 +38,7 @@ bool Ik_actuator::update(std::span<const double, 3> position,
   bool solved = _solver->operator()(position, rotation, _initial_pos, _solution,
                                     _num_joints, 1.0);
   if (solved) {
-    set_arm_control();
+    step();
   }
   return solved;
 }
@@ -53,6 +53,12 @@ void Ik_actuator::set_arm_control() {
       _data->ctrl[act_id] = _solution[i];
     }
   }
+}
+
+void  Ik_actuator::step() {
+
+  set_arm_control();
+  mj_step(_model, _data);
 }
 
 } // namespace pnp::actuator
