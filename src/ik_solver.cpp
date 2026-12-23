@@ -1,9 +1,17 @@
 #include "ik_solver.hpp"
 #include "Utils.hpp"
 #include <cmath>
-#include <stdexcept>
 
 namespace pnp::ik {
+
+Ik_solver::Ik_solver(int ee_site_id, std::span<const int> qpos_indices,
+                     std::span<const int> dof_indices, const mjModel* model,
+                     const mjData* data, int iterations)
+    : _iterations(iterations), _ee_site_id(ee_site_id), _model(model),
+      _data(data), _qpos_indices(qpos_indices.begin(), qpos_indices.end()),
+      _dof_indices(dof_indices.begin(), dof_indices.end()) {
+    _data_ik.reset(mj_makeData(_model));
+}
 
 bool Ik_solver::operator()(std::span<const double, 3> target_ee_pos, std::span<const double, 3> target_ee_rotation, 
             std::span<double> initial_guess, std::span<double> solution, const size_t num_joints, double step_size) {
@@ -93,21 +101,6 @@ bool Ik_solver::solve(Eigen::Vector3d& target_ee_pos,
     //std::printf("can't reach the damn position\n");
     return false;
 
-}
-
-void Ik_solver::initialize(const std::string& site) {
-
-    _ee_site_id = mj_name2id(_model, mjOBJ_SITE, site.c_str());
-    if (_ee_site_id == -1) {
-        throw std::invalid_argument("Ik_solver: unknown site '" + site + "'");
-    }
-
-    _data_ik.reset(mj_makeData(_model));
-
-    auto chain = Utils::get_kinematic_chain(_model, _model->site_bodyid[_ee_site_id]);
-    _kinematic_tree = chain.bodies;
-    _qpos_indices = chain.qpos_indices;
-    _dof_indices = chain.dof_indices;
 }
 
 }

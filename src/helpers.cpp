@@ -34,13 +34,6 @@ void build_circle_trajectory(std::vector<double>& timestamps,
     }
 }
 
-void set_arm_control(mjData* data, std::vector<double>& q_target, int num_joints) {
-
-    for (int i = 0; i < num_joints; ++i) {
-        data->ctrl[i] = q_target[i];
-    }
-}
-
 namespace ui {
 
 void draw_panel(SimState& state, bool solved, double sim_time, double traj_endtime, double traj_starttime, const std::function<void()>& reset) {

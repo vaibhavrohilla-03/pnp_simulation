@@ -13,29 +13,22 @@
 #include "app/helpers.hpp"
 #include "app/state.hpp"
 #include "app/viewer.hpp"
-#include "ik_solver.hpp"
+#include "ik_actuator.hpp"
 #include "mujoco_raii.hpp"
-#include "osc_controller.hpp"
+#include "osc_actuator.hpp"
 
+using pnp::actuator::IkActuator;
+using pnp::actuator::OscActuator;
 using pnp::app::SimState;
 using pnp::app::Viewer;
-using pnp::control::OscController;
-using pnp::ik::Ik_solver;
 using pnp::traj::Trajectory3D;
 
 void simulate_loop(mujoco_raii::ModelPtr &model, mujoco_raii::DataPtr &data,
                    Viewer &viewer) {
 
-  // replace initialization with single actuator call
-  Ik_solver solver("gripper_pinch", model.get(), data.get(), 50);
-  const size_t num_joints = solver.get_num_joints();
-  OscController osc_controller("gripper_pinch", model.get(), data.get());
-  std::vector<double> initial_pos(num_joints);
-  for (size_t i = 0; i < num_joints; ++i) {
-    initial_pos[i] = data->qpos[i];
-  }
-
-  std::vector<double> solution(num_joints);
+  IkActuator ik_actuator("gripper_pinch", model.get(), data.get());
+  ik_actuator.set_max_iterations(50);
+  OscActuator osc_actuator("gripper_pinch", model.get(), data.get());
 
   std::array<double, 3> pos;
   pnp::app::get_cube_position(model.get(), data.get(), "my_cube", pos);
@@ -63,13 +56,12 @@ void simulate_loop(mujoco_raii::ModelPtr &model, mujoco_raii::DataPtr &data,
     mj_forward(model.get(), data.get());
   };
 
-  osc_controller.setTorqueMode(state.use_osc_controller);
-
   auto osc_active = [&state]() {
     return state.use_trajectory || (state.use_osc_controller && !state.use_ik);
   };
 
-  state.on_mode_change = [&]() { osc_controller.setTorqueMode(osc_active()); };
+  osc_actuator.set_torque_mode(osc_active());
+  state.on_mode_change = [&]() { osc_actuator.set_torque_mode(osc_active()); };
 
   std::vector<double> timestamps;
   std::vector<double> waypoints;
@@ -92,7 +84,6 @@ void simulate_loop(mujoco_raii::ModelPtr &model, mujoco_raii::DataPtr &data,
     double target_pos[3] = {state.target_x, state.target_y, state.target_z};
     double target_rot[3] = {state.r_target_x, state.r_target_y,
                             state.r_target_z};
-    std::vector<double> tau_cmd(num_joints);
 
     // If trajectory mode is active, override target_pos from spline
     if (state.use_trajectory) {
@@ -110,27 +101,15 @@ void simulate_loop(mujoco_raii::ModelPtr &model, mujoco_raii::DataPtr &data,
         state.traj_start_time = data->time;
       }
     }
-    for (size_t i = 0; i < num_joints; ++i) {
-      initial_pos[i] = data->qpos[i];
-    }
-    bool solved =
-        solver(target_pos, target_rot, initial_pos, solution, num_joints, 1.0);
-
     const bool use_osc = osc_active();
+    bool solved = false;
     mjtNum simstart = data->time;
     while (data->time - simstart < 1.0 / 60.0) {
 
       if (use_osc) {
-        mj_step1(model.get(), data.get());
-
-        osc_controller(target_pos, target_rot, tau_cmd);
-        osc_controller.applyTorques(tau_cmd.data());
-        mj_step2(model.get(), data.get());
+        solved = osc_actuator.update(target_pos, target_rot);
       } else {
-        if (solved) {
-          pnp::app::set_arm_control(data.get(), solution, num_joints);
-        }
-        mj_step(model.get(), data.get());
+        solved = ik_actuator.update(target_pos, target_rot);
       }
     }
     pnp::app::ui::draw_panel(state, solved, data->time, traj.end_time(),

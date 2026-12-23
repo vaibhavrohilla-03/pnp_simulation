@@ -13,8 +13,6 @@ namespace pnp::app {
         
     void build_circle_trajectory(std::vector<double>& timestamps,
         std::vector<double>& waypoints);
-            
-    void set_arm_control(mjData* data, std::vector<double>& q_target, int num_joints);
         
 namespace ui {
     

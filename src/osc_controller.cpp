@@ -3,13 +3,30 @@
 
 namespace pnp::control {
 
-void OscController::update(const Eigen::Vector3d& target_pos, const Eigen::Matrix3d& target_rot, Eigen::VectorXd& tau_out) {
+OscController::OscController(int ee_site_id, std::span<const int> dof_indices,
+                             std::span<const double> torque_limits,
+                             mjModel* model, const mjData* data)
+    : _ee_site_id(ee_site_id), _num_joints(dof_indices.size()),
+      _dof_indices(dof_indices.begin(), dof_indices.end()),
+      _torque_limits(torque_limits.size()), _model(model), _data(data) {
 
-    if (_is_first_step) {
-        _prev_target_pos = target_pos;
-        _prev_target_rot = target_rot;
-        _is_first_step = false;
+    for (size_t i = 0; i < _num_joints; ++i) {
+        _torque_limits(i) = torque_limits[i];
     }
+
+    Kp_pos = 100.0;
+    Kd_pos = 20.0;
+    Kp_rot = 50.0;
+    Kd_rot = 10.0;
+    Kp_null = 10.0;
+    Kd_null = 2.0;
+}
+
+bool OscController::update(const Eigen::Vector3d& target_pos, const Eigen::Matrix3d& target_rot, Eigen::VectorXd& tau_out) {
+
+    constexpr double eps_omega = 1e-3;
+    constexpr double eps_v = 1e-4;
+
     int nv = _model->nv;
     Eigen::Vector3d current_pos(
         _data->site_xpos[_ee_site_id * 3],
@@ -99,9 +116,10 @@ void OscController::update(const Eigen::Vector3d& target_pos, const Eigen::Matri
     for (size_t i = 0; i < _num_joints; ++i) {
         tau_out(i) = std::clamp(tau_out(i), -_torque_limits(i), _torque_limits(i));
     }
+    return pos_error.norm() < eps_v && rot_error.norm() < eps_omega;
 }
 
-void OscController::operator()(std::span<const double, 3> target_ee_pos, 
+bool OscController::operator()(std::span<const double, 3> target_ee_pos, 
                     std::span<const double, 3> target_ee_rotation, 
                     std::span<double> tau_out) {
 
@@ -111,106 +129,10 @@ void OscController::operator()(std::span<const double, 3> target_ee_pos,
 
     assert(tau_out.size() == static_cast<std::size_t>(_num_joints));
     Eigen::VectorXd tau(_num_joints);
-    update(pos, rotation, tau);
+    bool reached = update(pos, rotation, tau);
 
     Eigen::Map<Eigen::VectorXd>(tau_out.data(), _num_joints) = tau;
-}
-
-void OscController::initialize(const std::string& site) {
-    
-    _ee_site_id = mj_name2id(_model, mjOBJ_SITE, site.c_str());
-
-    auto chain = Utils::get_kinematic_chain(_model, _model->site_bodyid[_ee_site_id]);
-    _kinematic_tree = chain.bodies;
-    _dof_indices = chain.dof_indices;
-
-    _num_joints = _dof_indices.size();
-    
-    _actuator_indices.clear();
-    for (size_t i = 0; i < _num_joints; ++i) {
-        int dof = _dof_indices[i];
-        int jnt_id = _model->dof_jntid[dof];
-    
-        // Find the actuator attached to this joint
-        int matched_act_id = -1;
-        for (int a = 0; a < _model->nu; ++a) {
-            if (_model->actuator_trntype[a] == mjTRN_JOINT && 
-                _model->actuator_trnid[2 * a] == jnt_id) {
-                matched_act_id = a;
-                break;
-            }
-        }
-        _actuator_indices.push_back(matched_act_id);
-    }
-
-    _torque_limits.resize(_num_joints);
-    for (size_t i = 0; i < _num_joints; ++i) {
-        int act_id = _actuator_indices[i];
-        double limit = 0.0;
-        if (act_id >= 0 && act_id < _model->nu) {
-            limit = _model->actuator_forcerange[2 * act_id + 1];
-        }
-        // Fallback to UR5e physical specifications if forcerange is unconstrained in XML
-        if (limit <= 0.0) {
-            limit = (i < 3) ? 150.0 : 28.0;
-        }
-        _torque_limits(i) = limit;
-    }
-
-    _actuator_backups.clear();
-    for (size_t i = 0; i < _num_joints; ++i) {
-        int act_id = _actuator_indices[i];
-        ActuatorBackup backup;
-        if (act_id >= 0 && act_id < _model->nu) {
-            backup.biastype = static_cast<mjtBias>(_model->actuator_biastype[act_id]);
-            for (int k = 0; k < 10; ++k) {
-                backup.gainprm[k] = _model->actuator_gainprm[act_id * 10 + k];
-                backup.biasprm[k] = _model->actuator_biasprm[act_id * 10 + k];
-            }
-            backup.ctrlrange[0] = _model->actuator_ctrlrange[act_id * 2 + 0];
-            backup.ctrlrange[1] = _model->actuator_ctrlrange[act_id * 2 + 1];
-        }
-        _actuator_backups.push_back(backup);
-    }
-
-    setTorqueMode(true);
-}
-
-void OscController::setTorqueMode(bool enable) {
-    for (size_t i = 0; i < _num_joints; ++i) {
-        int act_id = _actuator_indices[i];
-        if (act_id < 0 || act_id >= _model->nu) continue;
-
-        if (enable) {
-            _model->actuator_biastype[act_id] = mjBIAS_NONE;
-            for (int k = 0; k < 10; ++k) {
-                _model->actuator_gainprm[act_id * 10 + k] = (k == 0) ? 1.0 : 0.0;
-                _model->actuator_biasprm[act_id * 10 + k] = 0.0;
-            }
-            _model->actuator_ctrlrange[act_id * 2 + 0] = -_torque_limits(i);
-            _model->actuator_ctrlrange[act_id * 2 + 1] = _torque_limits(i);
-        } else {
-            if (i < _actuator_backups.size()) {
-                _model->actuator_biastype[act_id] = _actuator_backups[i].biastype;
-                for (int k = 0; k < 10; ++k) {
-                    _model->actuator_gainprm[act_id * 10 + k] = _actuator_backups[i].gainprm[k];
-                    _model->actuator_biasprm[act_id * 10 + k] = _actuator_backups[i].biasprm[k];
-                }
-                _model->actuator_ctrlrange[act_id * 2 + 0] = _actuator_backups[i].ctrlrange[0];
-                _model->actuator_ctrlrange[act_id * 2 + 1] = _actuator_backups[i].ctrlrange[1];
-            }
-        }
-    }
-}
-
-void OscController::applyTorques(const double* tau) {
-
-    for (size_t i = 0; i < _num_joints; ++i) {
-        int act_id = _actuator_indices[i];
-        if (act_id >= 0 && act_id < _model->nu) {
-            _data->ctrl[act_id] = tau[i];
-        }
-    }
+    return reached;
 }
 
 }
