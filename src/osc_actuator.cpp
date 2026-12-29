@@ -4,7 +4,7 @@
 namespace pnp::actuator {
 
 OscActuator::OscActuator(const std::string &ee_site, mjModel *model,
-                           mjData *data)
+                         mjData *data)
     : Actuator(ee_site, model, data), _tau_cmd(_num_joints, 0.0) {
 
   _torque_limits.resize(_num_joints);
@@ -20,7 +20,8 @@ OscActuator::OscActuator(const std::string &ee_site, mjModel *model,
     backup.ctrlrange[0] = _model->actuator_ctrlrange[act_id * 2 + 0];
     backup.ctrlrange[1] = _model->actuator_ctrlrange[act_id * 2 + 1];
     double limit = _model->actuator_forcerange[act_id * 2 + 1];
-    // Fallback to UR5e physical specifications if forcerange is unconstrained in XML
+    // Fallback to UR5e physical specifications if forcerange is unconstrained
+    // in XML
     if (limit <= 0.0) {
       limit = (i < 3) ? 150.0 : 28.0;
     }
@@ -38,12 +39,12 @@ OscActuator::~OscActuator() {
 }
 
 bool OscActuator::update(std::span<const double, 3> position,
-                          std::span<const double, 3> rotation) {
+                         std::span<const double, 3> rotation) {
   return step(position, rotation);
 }
 
 bool OscActuator::step(std::span<const double, 3> position,
-                        std::span<const double, 3> rotation) {
+                       std::span<const double, 3> rotation) {
 
   mj_step1(_model, _data);
 
@@ -60,7 +61,8 @@ void OscActuator::apply_torques() {
 }
 
 void OscActuator::set_torque_mode(bool enable) {
-  if (enable == _torque_mode) return;
+  if (enable == _torque_mode)
+    return;
 
   for (int i = 0; i < _num_joints; ++i) {
     int act_id = _actuator_indices[i];
@@ -87,5 +89,9 @@ void OscActuator::set_torque_mode(bool enable) {
   }
   _torque_mode = enable;
 }
+
+void OscActuator::on_activate() { set_torque_mode(true); }
+
+void OscActuator::on_deactivate() { set_torque_mode(false); }
 
 } // namespace pnp::actuator

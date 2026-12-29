@@ -3,18 +3,17 @@
 #include <memory>
 
 namespace pnp::actuator {
-IkActuator::IkActuator(const std::string &ee_site, mjModel *model,
-                         mjData *data)
+IkActuator::IkActuator(const std::string &ee_site, mjModel *model, mjData *data)
     : Actuator(ee_site, model, data) {
 
-  _solver = std::make_unique<ik::Ik_solver>(
-      _ee_site_id, _qpos_indices, _dof_indices, model, data);
+  _solver = std::make_unique<ik::Ik_solver>(_ee_site_id, _qpos_indices,
+                                            _dof_indices, model, data);
   _solution.resize(_num_joints);
   _initial_pos.resize(_num_joints);
 }
 
 bool IkActuator::update(std::span<const double, 3> position,
-                         std::span<const double, 3> rotation) {
+                        std::span<const double, 3> rotation) {
 
   for (int i = 0; i < _num_joints; ++i) {
     _initial_pos[i] = _data->qpos[_qpos_indices[i]];

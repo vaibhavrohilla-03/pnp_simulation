@@ -1,43 +1,43 @@
 #pragma once
 
+#include "Utils.hpp"
+#include "mujoco/mujoco.h"
 #include <Eigen/Eigen>
 #include <string>
 #include <vector>
-#include "mujoco/mujoco.h"
-#include "Utils.hpp"
 
 namespace pnp::fk {
 
 class FK_Solver {
-    public:
-        inline FK_Solver(const std::string& end_effector, const mjModel* model, const mjData* data) 
-            : _model(model), _data(data), _parent_id(0){
-            
-            _id = mj_name2id(model, mjOBJ_BODY, end_effector.c_str());
-            
-            if(_parent_id == -1 || _id == -1) {return;}
+public:
+  inline FK_Solver(const std::string &end_effector, const mjModel *model,
+                   const mjData *data)
+      : _model(model), _data(data), _parent_id(0) {
 
-            if(_parent_id > _id) {return;}
+    _id = mj_name2id(model, mjOBJ_BODY, end_effector.c_str());
 
-            kinematic_tree = Utils::get_kinematic_chain(model, _id, _parent_id).bodies;
+    if (_parent_id == -1 || _id == -1) {
+      return;
+    }
 
-        }
-        std::vector<int> kinematic_tree;
+    if (_parent_id > _id) {
+      return;
+    }
 
-        inline Eigen::Vector3d operator()() {
-            return solve().translation();
-        }
+    kinematic_tree = Utils::get_kinematic_chain(model, _id, _parent_id).bodies;
+  }
+  std::vector<int> kinematic_tree;
 
-    private:
-        const mjModel* _model;
-        const mjData* _data;
+  inline Eigen::Vector3d operator()() { return solve().translation(); }
 
-        int _parent_id, _id;
-        Eigen::Matrix4d Ti;
-        
-        Eigen::Isometry3d solve();
+private:
+  const mjModel *_model;
+  const mjData *_data;
 
-        
+  int _parent_id, _id;
+  Eigen::Matrix4d Ti;
+
+  Eigen::Isometry3d solve();
 };
 
-}
+} // namespace pnp::fk

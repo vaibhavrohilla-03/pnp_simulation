@@ -9,6 +9,13 @@
 
 namespace pnp::actuator {
 
+enum class ActuatorType {
+
+  ACTUATOR_IK = 0,
+  ACTUATOR_OSC = 0
+
+};
+
 class Actuator {
 
 public:
@@ -56,6 +63,9 @@ public:
 
   virtual bool update(std::span<const double, 3> target_pos,
                       std::span<const double, 3> target_rot) = 0;
+
+  inline virtual void on_activate() {}
+  inline virtual void on_deactivate() {}
 
 protected:
   std::string _ee_site;

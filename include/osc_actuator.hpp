@@ -17,6 +17,9 @@ public:
   bool update(std::span<const double, 3> position,
               std::span<const double, 3> rotation) override;
 
+  virtual void on_activate() override;
+  virtual void on_deactivate() override;
+
   void set_torque_mode(bool enable);
 
 private:
@@ -29,7 +32,9 @@ private:
 
   bool step(std::span<const double, 3> position,
             std::span<const double, 3> rotation);
+
   void apply_torques();
+
 
   std::unique_ptr<control::OscController> _controller;
   std::vector<double> _tau_cmd;

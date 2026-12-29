@@ -14,58 +14,58 @@ set(WANT_PRIMITIVES ON CACHE INTERNAL "")
 set(WANT_IMAGE ON CACHE INTERNAL "")
 set(WANT_FONT ON CACHE INTERNAL "")
 set(WANT_TTF ON CACHE INTERNAL "")
-    
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/glfw/CMakeLists.txt")
-    add_subdirectory(thirdparty/glfw)
+  add_subdirectory(thirdparty/glfw)
 else()
-    include(FetchContent)
-    FetchContent_Declare(
+  include(FetchContent)
+  FetchContent_Declare(
         glfw
         GIT_REPOSITORY https://github.com/glfw/glfw.git
         GIT_TAG        3.4
         GIT_SHALLOW    TRUE
     )
-    FetchContent_MakeAvailable(glfw)
+  FetchContent_MakeAvailable(glfw)
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/eigen/CMakeLists.txt")
-    add_subdirectory(thirdparty/eigen)
+  add_subdirectory(thirdparty/eigen)
 else()
-    FetchContent_Declare(
+  FetchContent_Declare(
     eigen
     GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
     GIT_TAG        3.4.0
     GIT_SHALLOW    TRUE
     )
-    FetchContent_MakeAvailable(eigen)
+  FetchContent_MakeAvailable(eigen)
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/imgui/CMakeLists.txt")
-    add_subdirectory(thirdparty/imgui)
+  add_subdirectory(thirdparty/imgui)
 else()
 
-    FetchContent_Declare(
+  FetchContent_Declare(
     imgui
     GIT_REPOSITORY https://github.com/ocornut/imgui.git
     GIT_TAG        docking
     GIT_SHALLOW    TRUE
     )
-    FetchContent_MakeAvailable(imgui)
+  FetchContent_MakeAvailable(imgui)
 
-    add_library(imgui
-	${imgui_SOURCE_DIR}/imgui.cpp
-	${imgui_SOURCE_DIR}/imgui_draw.cpp
-	${imgui_SOURCE_DIR}/imgui_tables.cpp
-	${imgui_SOURCE_DIR}/imgui_widgets.cpp
-	${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
-	${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+  add_library(imgui
+ ${imgui_SOURCE_DIR}/imgui.cpp
+ ${imgui_SOURCE_DIR}/imgui_draw.cpp
+ ${imgui_SOURCE_DIR}/imgui_tables.cpp
+ ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+ ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+ ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
 
 )
-target_include_directories(imgui PUBLIC 
+  target_include_directories(imgui PUBLIC
 ${imgui_SOURCE_DIR}
 ${imgui_SOURCE_DIR}/backends
 )
-target_link_libraries(imgui PUBLIC 
+  target_link_libraries(imgui PUBLIC
     glfw
 )
 endif()
