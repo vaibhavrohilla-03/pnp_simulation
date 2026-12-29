@@ -10,15 +10,16 @@
 #include "mujoco/mujoco.h"
 
 #include "Trajectory.hpp"
+#include "actuator_factory.hpp"
 #include "app/helpers.hpp"
 #include "app/state.hpp"
 #include "app/viewer.hpp"
 #include "ik_actuator.hpp"
 #include "mujoco_raii.hpp"
-#include "osc_actuator.hpp"
 
+using pnp::actuator::ActuatorFactory;
+using pnp::actuator::ActuatorType;
 using pnp::actuator::IkActuator;
-using pnp::actuator::OscActuator;
 using pnp::app::SimState;
 using pnp::app::Viewer;
 using pnp::traj::Trajectory3D;
@@ -26,9 +27,11 @@ using pnp::traj::Trajectory3D;
 void simulate_loop(mujoco_raii::ModelPtr &model, mujoco_raii::DataPtr &data,
                    Viewer &viewer) {
 
-  IkActuator ik_actuator("gripper_pinch", model.get(), data.get());
-  ik_actuator.set_max_iterations(50);
-  OscActuator osc_actuator("gripper_pinch", model.get(), data.get());
+  ActuatorFactory actuator_factory;
+  auto ik_actuator =
+      std::dynamic_pointer_cast<IkActuator>(actuator_factory.create_actuator(
+          ActuatorType::ACTUATOR_IK, "gripper_pinch", model.get(), data.get()));
+  ik_actuator->set_max_iterations(50);
 
   std::array<double, 3> pos;
   pnp::app::get_cube_position(model.get(), data.get(), "my_cube", pos);
@@ -59,9 +62,6 @@ void simulate_loop(mujoco_raii::ModelPtr &model, mujoco_raii::DataPtr &data,
   auto osc_active = [&state]() {
     return state.use_trajectory || (state.use_osc_controller && !state.use_ik);
   };
-
-  osc_actuator.set_torque_mode(osc_active());
-  state.on_mode_change = [&]() { osc_actuator.set_torque_mode(osc_active()); };
 
   std::vector<double> timestamps;
   std::vector<double> waypoints;
@@ -104,13 +104,13 @@ void simulate_loop(mujoco_raii::ModelPtr &model, mujoco_raii::DataPtr &data,
     const bool use_osc = osc_active();
     bool solved = false;
     mjtNum simstart = data->time;
-    while (data->time - simstart < 1.0 / 60.0) {
 
-      if (use_osc) {
-        solved = osc_actuator.update(target_pos, target_rot);
-      } else {
-        solved = ik_actuator.update(target_pos, target_rot);
-      }
+    auto active_actuator = actuator_factory.create_actuator(
+        use_osc ? ActuatorType::ACTUATOR_OSC : ActuatorType::ACTUATOR_IK,
+        "gripper_pinch", model.get(), data.get());
+
+    while (data->time - simstart < 1.0 / 60.0) {
+      solved = active_actuator->update(target_pos, target_rot);
     }
     pnp::app::ui::draw_panel(state, solved, data->time, traj.end_time(),
                              traj.start_time(), state.reset_appstate);

@@ -8,7 +8,7 @@
 - [x] write ik for loop drive arm through it
 - [x] make  OSC class drive arm through it
 - [x] Make a parent actuator class for ik and osc, invoke that instead of making general if's
-- [ ] implement factory class to instantiate classes at runtime
+- [x] implement factory class to instantiate classes at runtime
 - [x] Implement Splines for trajectory
 - [ ]  class to identify and cache  singularities at runtime 
 - [x] generalize the project into namespaces, app, renderer etc ...

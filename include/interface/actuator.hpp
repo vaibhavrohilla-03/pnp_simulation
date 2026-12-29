@@ -12,7 +12,7 @@ namespace pnp::actuator {
 enum class ActuatorType {
 
   ACTUATOR_IK = 0,
-  ACTUATOR_OSC = 0
+  ACTUATOR_OSC = 1
 
 };
 

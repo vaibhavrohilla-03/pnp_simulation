@@ -38,6 +38,7 @@ target_sources(playground PRIVATE
     src/helpers.cpp
     src/ik_actuator.cpp
     src/osc_actuator.cpp
+    src/actuator_factory.cpp
 )
 
 
