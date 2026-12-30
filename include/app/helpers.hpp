@@ -17,9 +17,7 @@ void build_circle_trajectory(std::vector<double> &timestamps,
 
 namespace ui {
 
-void draw_panel(SimState &state, bool solved, double sim_time,
-                double traj_endtime, double traj_starttime,
-                const std::function<void()> &reset);
-
+void draw_panel(SimState &state, StateCallbacks &callbacks, bool solved, double sim_time,
+                double traj_endtime, double traj_starttime);
 }
 } // namespace pnp::app

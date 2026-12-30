@@ -21,6 +21,7 @@ using pnp::actuator::ActuatorFactory;
 using pnp::actuator::ActuatorType;
 using pnp::actuator::IkActuator;
 using pnp::app::SimState;
+using pnp::app::StateCallbacks;
 using pnp::app::Viewer;
 using pnp::traj::Trajectory3D;
 
@@ -46,15 +47,11 @@ void simulate_loop(mujoco_raii::ModelPtr &model, mujoco_raii::DataPtr &data,
   state.use_osc_controller = true;
   state.use_trajectory = false;
 
-  state.reset_appstate = [&model, &data, &state, &pos]() {
-    state.target_x = pos[0];
-    state.target_y = pos[1];
-    state.target_z = pos[2] - 0.2f;
-    state.r_target_x = 3.14159f;
-    state.r_target_y = 0.0f;
-    state.r_target_z = -1.57079f;
-    state.use_osc_controller = true;
-    state.use_trajectory = false;
+  SimState initial = state;
+  StateCallbacks callbacks;
+
+  callbacks.reset_appstate = [&model, &data, &state, &initial]() {
+    state = initial;
     mj_resetDataKeyframe(model.get(), data.get(), 0);
     mj_forward(model.get(), data.get());
   };
@@ -112,8 +109,8 @@ void simulate_loop(mujoco_raii::ModelPtr &model, mujoco_raii::DataPtr &data,
     while (data->time - simstart < 1.0 / 60.0) {
       solved = active_actuator->update(target_pos, target_rot);
     }
-    pnp::app::ui::draw_panel(state, solved, data->time, traj.end_time(),
-                             traj.start_time(), state.reset_appstate);
+    pnp::app::ui::draw_panel(state, callbacks, solved, data->time,
+                             traj.end_time(), traj.start_time());
     viewer.updateframe();
   }
 }

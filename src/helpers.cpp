@@ -1,4 +1,5 @@
 #include "app/helpers.hpp"
+#include "app/state.hpp"
 #include "imgui.h"
 #include <cmath>
 
@@ -37,9 +38,8 @@ void build_circle_trajectory(std::vector<double> &timestamps,
 
 namespace ui {
 
-void draw_panel(SimState &state, bool solved, double sim_time,
-                double traj_endtime, double traj_starttime,
-                const std::function<void()> &reset) {
+void draw_panel(SimState &state, StateCallbacks &callbacks, bool solved, double sim_time,
+                double traj_endtime, double traj_starttime) {
 
   ImGui::Begin("Controller & IK");
 
@@ -50,23 +50,23 @@ void draw_panel(SimState &state, bool solved, double sim_time,
     if (ImGui::Checkbox("Use OSC Controller (Torque)", &osc)) {
       state.use_osc_controller = osc;
       state.use_ik = !osc;
-      if (state.on_mode_change)
-        state.on_mode_change();
+      if (callbacks.on_mode_change)
+        callbacks.on_mode_change();
     }
 
     bool ik = state.use_ik;
     if (ImGui::Checkbox("Use IK (position control)", &ik)) {
       state.use_ik = ik;
       state.use_osc_controller = !ik;
-      if (state.on_mode_change)
-        state.on_mode_change();
+      if (callbacks.on_mode_change)
+        callbacks.on_mode_change();
     }
   }
 
   if (ImGui::Checkbox("Run Circle Trajectory", &traj)) {
     state.use_trajectory = traj;
-    if (state.on_mode_change)
-      state.on_mode_change();
+    if (callbacks.on_mode_change)
+      callbacks.on_mode_change();
   }
 
   ImGui::Separator();
@@ -97,7 +97,7 @@ void draw_panel(SimState &state, bool solved, double sim_time,
   ImGui::Text("Target Pos: (%.2f, %.2f, %.2f)", state.target_x, state.target_y,
               state.target_z);
   if (ImGui::Button("Reset Scene")) {
-    reset();
+    callbacks.reset_appstate();
     state.traj_start_time = -1.0;
   }
   ImGui::End();
