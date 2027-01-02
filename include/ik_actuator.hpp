@@ -23,6 +23,8 @@ public:
 
 private:
   std::unique_ptr<ik::Ik_solver> _solver;
+  double _last_solve_time = -1.0;
+  bool _last_solved = false;
   std::vector<double> _solution;
   std::vector<double> _initial_pos;
   double _step_size = 1.0;

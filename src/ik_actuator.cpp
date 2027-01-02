@@ -15,16 +15,22 @@ IkActuator::IkActuator(const std::string &ee_site, mjModel *model, mjData *data)
 bool IkActuator::update(std::span<const double, 3> position,
                         std::span<const double, 3> rotation) {
 
-  for (int i = 0; i < _num_joints; ++i) {
-    _initial_pos[i] = _data->qpos[_qpos_indices[i]];
+  if (_data->time - _last_solve_time >= 1.0 / 6.0 - 1e-6 ||
+      _data->time < _last_solve_time) {
+
+    for (int i = 0; i < _num_joints; ++i) {
+      _initial_pos[i] = _data->qpos[_qpos_indices[i]];
+    }
+    _last_solved = _solver->operator()(position, rotation, _initial_pos,
+                                       _solution, _num_joints, _step_size);
+    if (_last_solved) {
+      set_arm_control();
+    }
+    _last_solve_time = _data->time;
   }
-  bool solved = _solver->operator()(position, rotation, _initial_pos, _solution,
-                                    _num_joints, _step_size);
-  if (solved) {
-    set_arm_control();
-  }
+
   mj_step(_model, _data);
-  return solved;
+  return _last_solved;
 }
 
 void IkActuator::set_max_iterations(int n) { _solver->set_max_iterations(n); }
